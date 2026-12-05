@@ -96,5 +96,22 @@ class LoginWatchTests(unittest.TestCase):
         self.assertEqual(calls, [watch.ALERTS['login_prompt'][0]])
 
 
+    def test_main_no_longer_sends_bark(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            calls = []
+            # 拦住所有子进程调用（bark-notify.py 就是经 subprocess.run 调用的）
+            old = (watch.STATE, watch.observe, watch.subprocess.run, watch.classify)
+            try:
+                watch.STATE = Path(d) / 's.json'
+                watch.observe = lambda: {}
+                watch.classify = lambda report, now: 'login_prompt'
+                watch.subprocess.run = lambda *a, **k: calls.append(a)
+                self.assertEqual(watch.main(), 1)      # 巡检仍判失败
+            finally:
+                watch.STATE, watch.observe, watch.subprocess.run, watch.classify = old
+            self.assertEqual(calls, [])
+
+
 if __name__ == '__main__':
     unittest.main()

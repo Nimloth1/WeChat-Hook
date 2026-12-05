@@ -146,7 +146,9 @@ def main():
         status = classify(observe(), time.time())
     except (OSError, ValueError, subprocess.SubprocessError):
         status = 'unobservable'
-    failed = update(STATE, status)
+    # 2026-12-05 起不再由这里推 Bark：we-mp-rss 的 com.maeglin.we-mp-rss.vw12-login 服务负责
+    # VW12 掉线推送（夜间静音、带一键"进入微信"链接）。这里只保留状态判断、日志和巡检返回码。
+    failed = update(STATE, status, send=lambda title, body: True)
     print(status + (':notification_failed' if failed else ''))
     return int(status in ALERTS or failed)
 
